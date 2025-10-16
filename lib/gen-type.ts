@@ -1,13 +1,13 @@
-import { fileName, namespace, simpleName, typeName } from "./utils/gen-utils";
-import { Importable } from "./importable";
-import { Import, Imports } from "./imports";
+import { fileName, namespace, simpleName, typeName } from './utils/gen-utils';
+import { Importable } from './importable';
+import { Import, Imports } from './imports';
 import {
   ReferenceObject,
   SchemaObject,
   isReferenceObject,
   isArraySchemaObject,
-} from "./openapi-typings";
-import { Options } from "./configs/options";
+} from './openapi-typings';
+import { Options } from './configs/options';
 
 /**
  * Base definitions of a generated type
@@ -46,7 +46,7 @@ export abstract class GenType {
     this.fileName = fileName(this.typeName);
     this.qualifiedName = this.typeName;
     if (this.namespace) {
-      this.fileName = this.namespace + "/" + this.fileName;
+      this.fileName = this.namespace + '/' + this.fileName;
       this.qualifiedName = typeName(this.namespace, options) + this.typeName;
     }
     this._imports = new Imports(options, this.typeName);
@@ -96,7 +96,7 @@ export abstract class GenType {
       if (processOneOf) {
         (schema.oneOf || []).forEach((i) => this.collectImports(i, additional));
       }
-      if (isArraySchemaObject(schema) && "items" in schema) {
+      if (isArraySchemaObject(schema) && 'items' in schema) {
         this.collectImports(schema.items, additional);
       }
       if (schema.properties) {
@@ -106,7 +106,7 @@ export abstract class GenType {
           this.collectImports(prop, additional, true);
         });
       }
-      if (typeof schema.additionalProperties === "object") {
+      if (typeof schema.additionalProperties === 'object') {
         this.collectImports(schema.additionalProperties, additional);
       }
     }

@@ -1,5 +1,5 @@
-import { tsComments, methodName } from "./utils/gen-utils";
-import { SecuritySchemeObject, ApiKeySecurityScheme } from "./openapi-typings";
+import { tsComments, methodName } from './utils/gen-utils';
+import { SecuritySchemeObject, ApiKeySecurityScheme } from './openapi-typings';
 
 /**
  * An operation security
@@ -32,17 +32,17 @@ export class Security {
     public scope: string[] = []
   ) {
     // Handle different types of security schemes
-    if (spec.type === "apiKey") {
+    if (spec.type === 'apiKey') {
       const apiKeySpec = spec as ApiKeySecurityScheme;
-      this.name = apiKeySpec.name || "";
-      this.in = apiKeySpec.in || "header";
+      this.name = apiKeySpec.name || '';
+      this.in = apiKeySpec.in || 'header';
     } else {
-      this.name = "";
-      this.in = "header";
+      this.name = '';
+      this.in = 'header';
     }
 
     this.var = methodName(key);
-    this.tsComments = tsComments(spec.description || "", 2);
-    this.type = "string"; // Default type for security parameters
+    this.tsComments = tsComments(spec.description || '', 2);
+    this.type = 'string'; // Default type for security parameters
   }
 }

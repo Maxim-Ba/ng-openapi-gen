@@ -1,6 +1,6 @@
-import { modelFile, qualifiedName, unqualifiedName } from "./utils/gen-utils";
-import { Importable } from "./importable";
-import { Options } from "./configs/options";
+import { modelFile, qualifiedName, unqualifiedName } from './utils/gen-utils';
+import { Importable } from './importable';
+import { Options } from './configs/options';
 
 /** A general import */
 export class Import implements Importable {
@@ -36,12 +36,12 @@ export class Import implements Importable {
     this.path = path;
     this.file = file;
     this.fullPath = `${this.path
-      .split("/")
+      .split('/')
       .filter((p) => p.length)
-      .join("/")}/${this.file
-      .split("/")
+      .join('/')}/${this.file
+      .split('/')
       .filter((p) => p.length)
-      .join("/")}`;
+      .join('/')}`;
 
     this.importName = name;
     this.importPath = path;
@@ -64,7 +64,7 @@ export class Imports {
    */
   add(param: string | Importable, typeOnly: boolean) {
     let imp: Import;
-    if (typeof param === "string") {
+    if (typeof param === 'string') {
       // A model
       const importTypeName = unqualifiedName(param, this.options);
       let importQualifiedName = qualifiedName(param, this.options);
@@ -86,7 +86,7 @@ export class Imports {
         param,
         importTypeName,
         importQualifiedName,
-        "models/",
+        'models/',
         modelFile(param, this.options),
         typeOnly
       );
@@ -115,7 +115,7 @@ export class Imports {
 
   toArray(): Import[] {
     const array = [...this._imports.values()];
-    array.sort((a, b) => a.importName.localeCompare(b.importName, "en"));
+    array.sort((a, b) => a.importName.localeCompare(b.importName, 'en'));
     return array;
   }
 

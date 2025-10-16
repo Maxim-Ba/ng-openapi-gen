@@ -22,7 +22,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
-    "lint": "eslint 'lib/**' 'test/*.ts'",
+    "lint": "eslint ./lib/** ./test/*.ts",
     "compile": "tsc --project tsconfig.build.json && ncp \"LICENSE\" dist && ncp \"README.md\" \"dist/README.md\" && ncp \"templates\" \"dist/templates\" && ncp \"ng-openapi-gen-schema.json\" \"dist/ng-openapi-gen-schema.json\" && node scripts/prepare-dist-package.js && rimraf \"dist/test\"",
     "build": "npm run lint && npm run compile && npm test"
   },

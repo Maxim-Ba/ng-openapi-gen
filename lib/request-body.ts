@@ -1,7 +1,7 @@
-import { Content } from "./content";
-import { tsComments } from "./utils/gen-utils";
-import { RequestBodyObject } from "./openapi-typings";
-import { Options } from "./configs/options";
+import { Content } from './content';
+import { tsComments } from './utils/gen-utils';
+import { RequestBodyObject } from './openapi-typings';
+import { Options } from './configs/options';
 
 /**
  * Describes a request body
