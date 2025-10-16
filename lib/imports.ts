@@ -1,6 +1,6 @@
 import { modelFile, qualifiedName, unqualifiedName } from "./utils/gen-utils";
 import { Importable } from "./importable";
-import { Options } from "./options";
+import { Options } from "./configs/options";
 
 /** A general import */
 export class Import implements Importable {

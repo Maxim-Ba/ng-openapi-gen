@@ -1,7 +1,7 @@
 
 import { ClassDeclaration, EnumDeclaration, InterfaceDeclaration, NamedExport, TypeAliasDeclaration, TypescriptParser } from 'typescript-parser';
 import { NgOpenApiGen } from '../lib/ng-openapi-gen';
-import { Options } from '../lib/options';
+import { Options } from '../lib/configs/options';
 import options from './all-types.config.json';
 import allTypesSpec from './all-types.json';
 import { OpenAPIObject } from '../lib/openapi-typings';

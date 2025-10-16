@@ -4,7 +4,7 @@ import { camelCase, deburr, kebabCase, upperCase, upperFirst } from 'lodash';
 import path from 'path';
 import { Logger } from '../services/logger';
 import { Model } from '../model';
-import { Options } from '../options';
+import { Options } from '../configs/options';
 import {
   OpenAPIObject,
   ReferenceObject,
@@ -260,7 +260,7 @@ export function escapeId(name: string) {
   if (/^[a-zA-Z]\w*$/.test(name)) {
     return name;
   } else {
-    return `'${name.replace(/\'/g, "\\'")}'`;
+    return `'${name.replace(/\'/g, '\\\'')}'`;
   }
 }
 
@@ -448,6 +448,14 @@ function rawTsType(
 
   // A simple type (integer doesn't exist as type in JS, use number instead)
   if (type) {
+    // Handle integer types with formats
+    if (type === 'integer') {
+      if (schema.format === 'int64' && options.defineBigInt) {
+        return 'bigint';
+      } else {
+        return 'number';
+      }
+    }
     const finalType = type === 'integer' ? 'number' : type;
     return finalType;
   }

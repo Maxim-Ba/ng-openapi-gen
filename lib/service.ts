@@ -1,8 +1,8 @@
-import { GenType } from "./gen-type";
-import { serviceClass, tsComments } from "./utils/gen-utils";
-import { TagObject } from "./openapi-typings";
-import { Operation } from "./operation";
-import { Options } from "./options";
+import { GenType } from './gen-type';
+import { serviceClass, tsComments } from './utils/gen-utils';
+import { TagObject } from './openapi-typings';
+import { Operation } from './operation';
+import { Options } from './configs/options';
 
 /**
  * Context to generate a service
@@ -16,12 +16,12 @@ export class Service extends GenType {
     super(tag.name, serviceClass, options);
 
     // Angular standards demand that services have a period separating them
-    if (this.fileName.endsWith("-service")) {
+    if (this.fileName.endsWith('-service')) {
       this.fileName =
-        this.fileName.substring(0, this.fileName.length - "-service".length) +
-        ".service";
+        this.fileName.substring(0, this.fileName.length - '-service'.length) +
+        '.service';
     }
-    this.tsComments = tsComments(tag.description || "", 0);
+    this.tsComments = tsComments(tag.description || '', 0);
 
     // Collect the imports
     for (const operation of operations) {
@@ -61,6 +61,6 @@ export class Service extends GenType {
   }
 
   protected initPathToRoot(): string {
-    return "../";
+    return '../';
   }
 }

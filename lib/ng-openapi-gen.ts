@@ -13,7 +13,7 @@ import {
 import fs from 'fs-extra';
 import os from 'os';
 import path from 'path';
-import { parseOptions } from './cmd-args';
+import { parseOptions } from './configs/cmd-args';
 import {
   HTTP_METHODS,
   deleteDirRecursive,
@@ -22,14 +22,14 @@ import {
   syncDirs,
   resolveRef,
 } from './utils/gen-utils';
-import { Globals } from './globals';
-import { HandlebarsManager } from './handlebars-manager';
+import { Globals } from './configs/globals';
+import { HandlebarsManager } from './handlebars/handlebars-manager';
 import { Logger } from './services/logger';
 import { Model } from './model';
 import { Operation } from './operation';
-import { Options } from './options';
+import { Options } from './configs/options';
 import { Service } from './service';
-import { Templates } from './templates';
+import { Templates } from './handlebars/templates';
 import { ModelIndex } from './model-index';
 
 /**

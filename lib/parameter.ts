@@ -1,6 +1,6 @@
 import { escapeId, tsComments, tsType } from "./utils/gen-utils";
 import { OpenAPIObject, ParameterObject } from "./openapi-typings";
-import { Options } from "./options";
+import { Options } from "./configs/options";
 
 type ParameterLocation = "query" | "header" | "path" | "cookie";
 

@@ -146,5 +146,9 @@ export interface Options {
     | Array<{ mediaType?: string; use: 'full' | 'tail' | 'short' }>;
 
   /** Try parse and show logs */
-  dryRun: boolean;
+  dryRun?: boolean;
+  /**
+   * When true, the BigInt type will be defined in the generated code on int64 values.
+   */
+  defineBigInt?: boolean;
 }

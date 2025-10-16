@@ -1,11 +1,11 @@
-import { escapeId, tsComments, tsType } from "./utils/gen-utils";
-import { Model } from "./model";
+import { escapeId, tsComments, tsType } from './utils/gen-utils';
+import { Model } from './model';
 import {
   OpenAPIObject,
   ReferenceObject,
   SchemaObject,
-} from "./openapi-typings";
-import { Options } from "./options";
+} from './openapi-typings';
+import { Options } from './configs/options';
 
 /**
  * An object property
@@ -24,9 +24,9 @@ export class Property {
     public openApi: OpenAPIObject
   ) {
     // Defer type resolution until after imports are finalized
-    this.type = ""; // Will be set later
+    this.type = ''; // Will be set later
     this.identifier = escapeId(this.name);
-    const description = (schema as SchemaObject).description || "";
+    const description = (schema as SchemaObject).description || '';
     this.tsComments = tsComments(
       description,
       1,

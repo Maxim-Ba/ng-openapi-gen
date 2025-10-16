@@ -1,6 +1,6 @@
-import { upperCase } from "lodash";
-import { EnumValue } from "./enum-value";
-import { GenType } from "./gen-type";
+import { upperCase } from 'lodash';
+import { EnumValue } from './enum-value';
+import { GenType } from './gen-type';
 import {
   fileName,
   tsComments,
@@ -8,16 +8,16 @@ import {
   unqualifiedName,
   resolveRef,
   qualifiedName,
-} from "./utils/gen-utils";
+} from './utils/gen-utils';
 import {
   OpenAPIObject,
   SchemaObject,
   getSchemaType,
   isNullable,
   isReferenceObject,
-} from "./openapi-typings";
-import { Options } from "./options";
-import { Property } from "./property";
+} from './openapi-typings';
+import { Options } from './configs/options';
+import { Property } from './property';
 
 /**
  * Context to generate a model
@@ -49,7 +49,7 @@ export class Model extends GenType {
   ) {
     super(name, unqualifiedName, options);
 
-    const description = schema.description || "";
+    const description = schema.description || '';
     this.tsComments = tsComments(description, 0, schema.deprecated);
 
     const type = getSchemaType(schema);
@@ -59,14 +59,14 @@ export class Model extends GenType {
     if (
       (schema.enum || []).length > 0 &&
       typeForEnum &&
-      ["string", "number", "integer"].includes(typeForEnum)
+      ['string', 'number', 'integer'].includes(typeForEnum)
     ) {
-      this.enumArrayName = upperCase(this.typeName).replace(/\s+/g, "_");
-      this.enumArrayFileName = fileName(this.typeName + "-array");
+      this.enumArrayName = upperCase(this.typeName).replace(/\s+/g, '_');
+      this.enumArrayFileName = fileName(this.typeName + '-array');
 
-      const names = ((schema as any)["x-enumNames"] as string[]) || [];
+      const names = ((schema as any)['x-enumNames'] as string[]) || [];
       const descriptions =
-        ((schema as any)["x-enumDescriptions"] as string[]) || [];
+        ((schema as any)['x-enumDescriptions'] as string[]) || [];
       const values = schema.enum || [];
       this.enumValues = [];
       for (let i = 0; i < values.length; i++) {
@@ -81,13 +81,13 @@ export class Model extends GenType {
       }
 
       // When enumStyle is 'alias' it is handled as a simple type.
-      this.isEnum = options.enumStyle !== "alias";
+      this.isEnum = options.enumStyle !== 'alias';
     }
 
     const hasAllOf = schema.allOf && schema.allOf.length > 0;
     const hasOneOf = schema.oneOf && schema.oneOf.length > 0;
     this.isObject =
-      (type === "object" || !!schema.properties) &&
+      (type === 'object' || !!schema.properties) &&
       !isNullable(schema) &&
       !hasAllOf &&
       !hasOneOf;
@@ -128,12 +128,12 @@ export class Model extends GenType {
       // for each namespace level go one directory up
       // plus the "models" directory
       return this.namespace
-        .split("/")
-        .map(() => "../")
-        .join("")
-        .concat("../");
+        .split('/')
+        .map(() => '../')
+        .join('')
+        .concat('../');
     }
-    return "../";
+    return '../';
   }
 
   protected skipImport(name: string): boolean {
@@ -159,7 +159,7 @@ export class Model extends GenType {
     schema: SchemaObject,
     propertiesByName: Map<string, Property>
   ) {
-    if (schema.type === "object" || !!schema.properties) {
+    if (schema.type === 'object' || !!schema.properties) {
       // An object definition
       const properties = schema.properties || {};
       const required = schema.required || [];
@@ -179,7 +179,7 @@ export class Model extends GenType {
 
       // Handle additional properties (defer type resolution if needed)
       if (schema.additionalProperties === true) {
-        this.additionalPropertiesType = "any";
+        this.additionalPropertiesType = 'any';
       } else if (schema.additionalProperties) {
         // Store for later resolution
         this._additionalPropertiesSchema =
@@ -210,9 +210,9 @@ export class Model extends GenType {
       // See https://github.com/cyclosproject/ng-openapi-gen/issues/68
       const propTypes = new Set<string>();
       const appendType = (type: string) => {
-        if (type.startsWith("null | ")) {
-          propTypes.add("null");
-          propTypes.add(type.substring("null | ".length));
+        if (type.startsWith('null | ')) {
+          propTypes.add('null');
+          propTypes.add(type.substring('null | '.length));
         } else {
           propTypes.add(type);
         }
@@ -221,7 +221,7 @@ export class Model extends GenType {
       for (const prop of this.properties) {
         appendType(prop.type);
         if (!prop.required) {
-          propTypes.add("undefined");
+          propTypes.add('undefined');
         }
       }
 
@@ -232,7 +232,7 @@ export class Model extends GenType {
         this
       );
       appendType(propType);
-      this.additionalPropertiesType = [...propTypes].sort().join(" | ");
+      this.additionalPropertiesType = [...propTypes].sort().join(' | ');
     }
   }
 }

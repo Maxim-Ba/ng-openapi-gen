@@ -2,7 +2,7 @@ import { NgOpenApiGen } from '../lib/ng-openapi-gen';
 import options from './cbor-duplicate-methods.config.json';
 import cborSpec from './cbor-duplicate-methods.json';
 import * as fs from 'fs';
-import { Options } from '../lib/options';
+import { Options } from '../lib/configs/options';
 import { OpenAPIObject } from '../lib/openapi-typings';
 
 const spec = cborSpec as unknown as OpenAPIObject;

@@ -1,6 +1,6 @@
-import { tsType } from "./utils/gen-utils";
-import { MediaTypeObject, OpenAPIObject } from "./openapi-typings";
-import { Options } from "./options";
+import { tsType } from './utils/gen-utils';
+import { MediaTypeObject, OpenAPIObject } from './openapi-typings';
+import { Options } from './configs/options';
 
 /**
  * Either a request body or response content

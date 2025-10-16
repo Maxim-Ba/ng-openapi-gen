@@ -2,7 +2,7 @@ import { NgOpenApiGen } from '../lib/ng-openapi-gen';
 import options from './const.config.json';
 import constsSpec from './const.json';
 import * as fs from 'fs';
-import { Options } from '../lib/options';
+import { Options } from '../lib/configs/options';
 import { OpenAPIObject } from '../lib/openapi-typings';
 
 const spec = constsSpec as unknown as OpenAPIObject;

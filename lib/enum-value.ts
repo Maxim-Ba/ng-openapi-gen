@@ -1,6 +1,6 @@
 import jsesc from "jsesc";
 import { enumName } from "./utils/gen-utils";
-import { Options } from "./options";
+import { Options } from "./configs/options";
 
 /**
  * Represents a possible enumerated value

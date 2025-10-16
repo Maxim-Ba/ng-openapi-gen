@@ -1,4 +1,4 @@
-import { parseOptions } from '../lib/cmd-args';
+import { parseOptions } from '../lib/configs/cmd-args';
 
 describe('cmd-args.ts', () => {
 

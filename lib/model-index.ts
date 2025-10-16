@@ -1,6 +1,6 @@
 import { GenType } from './gen-type';
 import { Model } from './model';
-import { Options } from './options';
+import { Options } from './configs/options';
 
 /**
  * Represents the model index

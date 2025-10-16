@@ -1,16 +1,16 @@
-import { upperFirst } from "lodash";
-import { Content } from "./content";
-import { GenType } from "./gen-type";
+import { upperFirst } from 'lodash';
+import { Content } from './content';
+import { GenType } from './gen-type';
 import {
   ensureNotReserved,
   fileName,
   resolveRef,
   tsComments,
-} from "./utils/gen-utils";
-import { Importable } from "./importable";
-import { SchemaObject, isReferenceObject } from "./openapi-typings";
-import { Operation } from "./operation";
-import { Options } from "./options";
+} from './utils/gen-utils';
+import { Importable } from './importable';
+import { SchemaObject, isReferenceObject } from './openapi-typings';
+import { Operation } from './operation';
+import { Options } from './configs/options';
 
 /**
  * An operation has a variant per distinct possible body content
@@ -53,13 +53,13 @@ export class OperationVariant extends GenType implements Importable {
       );
       this.accept = successResponse.mediaType;
     } else {
-      this.resultType = "void";
-      this.responseType = "text";
-      this.accept = "*/*";
+      this.resultType = 'void';
+      this.responseType = 'text';
+      this.accept = '*/*';
     }
-    this.isVoid = this.resultType === "void";
-    this.isNumber = this.resultType === "number";
-    this.isBoolean = this.resultType === "boolean";
+    this.isVoid = this.resultType === 'void';
+    this.isNumber = this.resultType === 'number';
+    this.isBoolean = this.resultType === 'boolean';
     this.isOther = !this.isVoid && !this.isNumber && !this.isBoolean;
     this.responseMethodTsComments = tsComments(
       this.responseMethodDescription(),
@@ -73,8 +73,8 @@ export class OperationVariant extends GenType implements Importable {
     );
 
     this.importPath =
-      "fn/" +
-      fileName(this.operation.tags[0] || options.defaultTag || "operations");
+      'fn/' +
+      fileName(this.operation.tags[0] || options.defaultTag || 'operations');
     this.importName = ensureNotReserved(methodName);
     this.importFile = fileName(methodName);
 
@@ -101,7 +101,7 @@ export class OperationVariant extends GenType implements Importable {
   private inferResponseType(
     successResponse: Content,
     operation: Operation,
-    { customizedResponseType = {} }: Pick<Options, "customizedResponseType">
+    { customizedResponseType = {} }: Pick<Options, 'customizedResponseType'>
   ): string {
     const customizedResponseTypeByPath = customizedResponseType[operation.path];
     if (customizedResponseTypeByPath) {
@@ -109,22 +109,22 @@ export class OperationVariant extends GenType implements Importable {
     }
 
     // When the schema is in binary format, return 'blob'
-    let schemaOrRef = successResponse.spec?.schema || { type: "string" };
+    let schemaOrRef = successResponse.spec?.schema || { type: 'string' };
     if (isReferenceObject(schemaOrRef)) {
       schemaOrRef = resolveRef(operation.openApi, schemaOrRef.$ref);
     }
     const schema = schemaOrRef as SchemaObject;
-    if (schema.format === "binary") {
-      return "blob";
+    if (schema.format === 'binary') {
+      return 'blob';
     }
 
     const mediaType = successResponse.mediaType.toLowerCase();
-    if (mediaType.includes("/json") || mediaType.includes("+json")) {
-      return "json";
-    } else if (mediaType.startsWith("text/")) {
-      return "text";
+    if (mediaType.includes('/json') || mediaType.includes('+json')) {
+      return 'json';
+    } else if (mediaType.startsWith('text/')) {
+      return 'text';
     } else {
-      return "blob";
+      return 'blob';
     }
   }
 
@@ -143,27 +143,27 @@ To access the full response (for headers, for example), \`${
   }
 
   private descriptionPrefix() {
-    let description = (this.operation.spec.description || "").trim();
+    let description = (this.operation.spec.description || '').trim();
     let summary = this.operation.spec.summary;
     if (summary) {
-      if (!summary.endsWith(".")) {
-        summary += ".";
+      if (!summary.endsWith('.')) {
+        summary += '.';
       }
-      description = summary + "\n\n" + description;
+      description = summary + '\n\n' + description;
     }
-    if (description !== "") {
-      description += "\n\n";
+    if (description !== '') {
+      description += '\n\n';
     }
     return description;
   }
 
   private descriptionSuffix() {
     const sends = this.requestBody
-      ? "sends `" + this.requestBody.mediaType + "` and "
-      : "";
+      ? 'sends `' + this.requestBody.mediaType + '` and '
+      : '';
     const handles = this.requestBody
       ? `handles request body of type \`${this.requestBody.mediaType}\``
-      : "doesn't expect any request body";
+      : 'doesn\'t expect any request body';
     return `\n\nThis method ${sends}${handles}.`;
   }
 
@@ -175,8 +175,8 @@ To access the full response (for headers, for example), \`${
     return (
       this.importPath
         .split(/\//g)
-        .map(() => "..")
-        .join("/") + "/"
+        .map(() => '..')
+        .join('/') + '/'
     );
   }
 }

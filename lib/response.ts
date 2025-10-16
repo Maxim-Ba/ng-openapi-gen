@@ -1,5 +1,5 @@
 import { Content } from './content';
-import { Options } from './options';
+import { Options } from './configs/options';
 
 /**
  * An operation response

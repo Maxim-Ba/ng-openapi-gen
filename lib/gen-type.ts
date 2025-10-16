@@ -7,7 +7,7 @@ import {
   isReferenceObject,
   isArraySchemaObject,
 } from "./openapi-typings";
-import { Options } from "./options";
+import { Options } from "./configs/options";
 
 /**
  * Base definitions of a generated type
