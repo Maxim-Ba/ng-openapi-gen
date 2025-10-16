@@ -24,7 +24,7 @@ export default [
     },
     rules: {
       // Basic indentation and spacing
-      indent: ['error', 2],
+      // indent: ['error', 2],
       'brace-style': ['error', '1tbs'],
       'eol-last': 'error',
       eqeqeq: ['error', 'smart'],

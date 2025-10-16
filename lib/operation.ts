@@ -1,7 +1,7 @@
-import { last, upperFirst } from 'lodash';
-import { Content } from './content';
-import { resolveRef, typeName } from './gen-utils';
-import { Logger } from './logger';
+import { last, upperFirst } from "lodash";
+import { Content } from "./content";
+import { resolveRef, typeName } from "./utils/gen-utils";
+import { Logger } from "./services/logger";
 import {
   OpenAPIObject,
   OperationObject,
@@ -14,14 +14,14 @@ import {
   SecuritySchemeObject,
   MediaTypeObject,
   ContentObject,
-  isReferenceObject
-} from './openapi-typings';
-import { OperationVariant } from './operation-variant';
-import { Options } from './options';
-import { Parameter } from './parameter';
-import { RequestBody } from './request-body';
-import { Response } from './response';
-import { Security } from './security';
+  isReferenceObject,
+} from "./openapi-typings";
+import { OperationVariant } from "./operation-variant";
+import { Options } from "./options";
+import { Parameter } from "./parameter";
+import { RequestBody } from "./request-body";
+import { Response } from "./response";
+import { Security } from "./security";
 
 /**
  * An operation descriptor
@@ -50,13 +50,13 @@ export class Operation {
     public method: string,
     public id: string,
     public spec: OperationObject,
-    public options: Options) {
-
+    public options: Options
+  ) {
     this.logger = new Logger(options.silent);
-    this.path = this.path.replace(/\'/g, '\\\'');
+    this.path = this.path.replace(/\'/g, "\\'");
     this.tags = spec.tags || [];
     this.pathVar = `${upperFirst(id)}Path`;
-    this.methodName = (spec as any)['x-operation-name'] || this.id;
+    this.methodName = (spec as any)["x-operation-name"] || this.id;
 
     // Add both the common and specific parameters
     const allParams = [
@@ -65,21 +65,25 @@ export class Operation {
     ];
     // Maybe there were duplicated parameters? In this case, let specific parameters replace the general ones
     this.parameters = [];
-    allParams.forEach(param => {
+    allParams.forEach((param) => {
       let skip = false;
       if (!param.specific) {
-        skip = !!allParams.find(p => p !== param && p.name === param.name && p.specific);
+        skip = !!allParams.find(
+          (p) => p !== param && p.name === param.name && p.specific
+        );
       }
       if (!skip) {
         this.parameters.push(param);
       }
     });
-    if (this.parameters.find(p => p.required)) {
+    if (this.parameters.find((p) => p.required)) {
       this.parametersRequired = true;
     }
     this.hasParameters = this.parameters.length > 0;
 
-    this.security = spec.security ? this.collectSecurity(spec.security) : this.collectSecurity(openApi.security);
+    this.security = spec.security
+      ? this.collectSecurity(spec.security)
+      : this.collectSecurity(openApi.security);
 
     let body = spec.requestBody;
     if (body) {
@@ -87,7 +91,11 @@ export class Operation {
         body = resolveRef(this.openApi, body.$ref);
       }
       body = body as RequestBodyObject;
-      this.requestBody = new RequestBody(body, this.collectContent(body.content), this.options);
+      this.requestBody = new RequestBody(
+        body,
+        this.collectContent(body.content),
+        this.options
+      );
       if (body.required) {
         this.parametersRequired = true;
       }
@@ -108,7 +116,10 @@ export class Operation {
     return false;
   }
 
-  private collectParameters(specific: boolean, params: (ParameterObject | ReferenceObject)[] | undefined): Parameter[] {
+  private collectParameters(
+    specific: boolean,
+    params: (ParameterObject | ReferenceObject)[] | undefined
+  ): Parameter[] {
     const result: Parameter[] = [];
     if (params) {
       for (let param of params) {
@@ -117,10 +128,16 @@ export class Operation {
         }
         param = param as ParameterObject;
 
-        if (param.in === 'cookie') {
-          this.logger.warn(`Ignoring cookie parameter ${this.id}.${param.name} as cookie parameters cannot be sent in XmlHttpRequests.`);
+        if (param.in === "cookie") {
+          this.logger.warn(
+            `Ignoring cookie parameter ${this.id}.${param.name} as cookie parameters cannot be sent in XmlHttpRequests.`
+          );
         } else if (!this.paramIsExcluded(param)) {
-          const parameter = new Parameter(param as ParameterObject, this.options, this.openApi);
+          const parameter = new Parameter(
+            param as ParameterObject,
+            this.options,
+            this.openApi
+          );
           parameter.specific = specific;
           result.push(parameter);
         }
@@ -129,15 +146,20 @@ export class Operation {
     return result;
   }
 
-  private collectSecurity(params: (SecurityRequirementObject)[] | undefined): Security[][] {
+  private collectSecurity(
+    params: SecurityRequirementObject[] | undefined
+  ): Security[][] {
     if (!params) {
       return [];
     }
 
     return params.map((param) => {
-      return Object.keys(param).map(key => {
+      return Object.keys(param).map((key) => {
         const scope = param[key];
-        const security: SecuritySchemeObject = resolveRef(this.openApi, `#/components/securitySchemes/${key}`);
+        const security: SecuritySchemeObject = resolveRef(
+          this.openApi,
+          `#/components/securitySchemes/${key}`
+        );
         return new Security(key, security, scope);
       });
     });
@@ -152,13 +174,23 @@ export class Operation {
     const result: Content[] = [];
     if (desc) {
       for (const type of Object.keys(desc)) {
-        result.push(new Content(type, desc[type] as MediaTypeObject, this.options, this.openApi));
+        result.push(
+          new Content(
+            type,
+            desc[type] as MediaTypeObject,
+            this.options,
+            this.openApi
+          )
+        );
       }
     }
     return result;
   }
 
-  private collectResponses(): { success: Response | undefined; all: Response[] } {
+  private collectResponses(): {
+    success: Response | undefined;
+    all: Response[];
+  } {
     let successResponse: Response | undefined = undefined;
     const allResponses: Response[] = [];
     const responses = this.spec.responses || {};
@@ -167,18 +199,27 @@ export class Operation {
       const response = this.getResponse(responses[statusCode], statusCode);
       allResponses.push(response);
       const statusInt = Number.parseInt(statusCode.trim(), 10);
-      if (statusInt >= 200 && statusInt < 300 && !responseByType.has('successResponse')) {
-        responseByType.set('successResponse', response);
-      } else if (statusCode === 'default') {
-        responseByType.set('defaultResponse', response);
+      if (
+        statusInt >= 200 &&
+        statusInt < 300 &&
+        !responseByType.has("successResponse")
+      ) {
+        responseByType.set("successResponse", response);
+      } else if (statusCode === "default") {
+        responseByType.set("defaultResponse", response);
       }
     }
-    successResponse = responseByType.get('successResponse') ?? responseByType.get('defaultResponse');
+    successResponse =
+      responseByType.get("successResponse") ??
+      responseByType.get("defaultResponse");
 
     return { success: successResponse, all: allResponses };
   }
 
-  private getResponse(responseObject: ResponseObject | ReferenceObject, statusCode: string): Response {
+  private getResponse(
+    responseObject: ResponseObject | ReferenceObject,
+    statusCode: string
+  ): Response {
     let responseDesc = undefined;
     if (isReferenceObject(responseObject)) {
       responseDesc = resolveRef(this.openApi, responseObject.$ref);
@@ -187,7 +228,7 @@ export class Operation {
     }
     const response = new Response(
       statusCode,
-      responseDesc.description || '',
+      responseDesc.description || "",
       this.collectContent(responseDesc.content),
       this.options
     );
@@ -200,14 +241,16 @@ export class Operation {
    * "/a/{var1}/b/{var2}/" returns "/a/${params.var1}/b/${params.var2}"
    */
   private toPathExpression() {
-    return (this.path || '').replace(/\{([^}]+)}/g, (_, pName) => {
-      const param = this.parameters.find(p => p.name === pName);
+    return (this.path || "").replace(/\{([^}]+)}/g, (_, pName) => {
+      const param = this.parameters.find((p) => p.name === pName);
       const paramName = param ? param.var : pName;
-      return '${params.' + paramName + '}';
+      return "${params." + paramName + "}";
     });
   }
 
-  private contentsByMethodPart(hasContent?: { content?: Content[] }): Map<string, Content | null> {
+  private contentsByMethodPart(hasContent?: {
+    content?: Content[];
+  }): Map<string, Content | null> {
     const map = new Map<string, Content | null>();
     if (hasContent) {
       const content = hasContent.content;
@@ -217,7 +260,11 @@ export class Operation {
             const part = this.variantMethodPart(type);
 
             if (map.has(part)) {
-              this.logger.warn(`Overwriting variant method part '${part}' for media type '${map.get(part)?.mediaType}' by media type '${type.mediaType}'.`);
+              this.logger.warn(
+                `Overwriting variant method part '${part}' for media type '${
+                  map.get(part)?.mediaType
+                }' by media type '${type.mediaType}'.`
+              );
             }
 
             map.set(part, type);
@@ -226,11 +273,11 @@ export class Operation {
       }
     }
     if (map.size === 0) {
-      map.set('', null);
+      map.set("", null);
     } else if (map.size === 1) {
       const content = [...map.values()][0];
       map.clear();
-      map.set('', content);
+      map.set("", content);
     }
     return map;
   }
@@ -242,14 +289,19 @@ export class Operation {
     const responseVariants = this.contentsByMethodPart(this.successResponse);
 
     // Calculate total number of variants - if there's only one combination, no suffixes needed
-    const totalVariants = Math.max(1, requestVariants.size) * Math.max(1, responseVariants.size);
+    const totalVariants =
+      Math.max(1, requestVariants.size) * Math.max(1, responseVariants.size);
 
     // Check if we have a potential ambiguity: both request and response have single content types
     // that would result in the same method suffix, causing duplicate method names
-    const hasAmbiguity = totalVariants > 1 &&
-      requestVariants.size === 1 && responseVariants.size === 1 &&
-      [...requestVariants.keys()][0] === '' && [...responseVariants.keys()][0] === '' &&
-      [...requestVariants.values()][0] !== null && [...responseVariants.values()][0] !== null;
+    const hasAmbiguity =
+      totalVariants > 1 &&
+      requestVariants.size === 1 &&
+      responseVariants.size === 1 &&
+      [...requestVariants.keys()][0] === "" &&
+      [...responseVariants.keys()][0] === "" &&
+      [...requestVariants.values()][0] !== null &&
+      [...responseVariants.values()][0] !== null;
 
     if (hasAmbiguity) {
       // Additional check: are the media types actually the same?
@@ -258,15 +310,22 @@ export class Operation {
 
       if (requestMediaType && responseMediaType) {
         // Calculate what the method parts would be for each
-        const requestPart = this.variantMethodPart([...requestVariants.values()][0]!);
-        const responsePart = this.variantMethodPart([...responseVariants.values()][0]!);
+        const requestPart = this.variantMethodPart(
+          [...requestVariants.values()][0]!
+        );
+        const responsePart = this.variantMethodPart(
+          [...responseVariants.values()][0]!
+        );
 
         // Only recalculate with preserved suffixes if the method parts would be the same
         if (requestPart === responsePart) {
           requestVariants.clear();
           responseVariants.clear();
 
-          if (this.requestBody?.content && this.requestBody.content.length > 0) {
+          if (
+            this.requestBody?.content &&
+            this.requestBody.content.length > 0
+          ) {
             for (const content of this.requestBody.content) {
               if (content && content.mediaType) {
                 const part = this.variantMethodPart(content);
@@ -274,10 +333,13 @@ export class Operation {
               }
             }
           } else {
-            requestVariants.set('', null);
+            requestVariants.set("", null);
           }
 
-          if (this.successResponse?.content && this.successResponse.content.length > 0) {
+          if (
+            this.successResponse?.content &&
+            this.successResponse.content.length > 0
+          ) {
             for (const content of this.successResponse.content) {
               if (content && content.mediaType) {
                 const part = this.variantMethodPart(content);
@@ -285,7 +347,7 @@ export class Operation {
               }
             }
           } else {
-            responseVariants.set('', null);
+            responseVariants.set("", null);
           }
         }
       }
@@ -294,7 +356,15 @@ export class Operation {
     requestVariants.forEach((requestContent, requestPart) => {
       responseVariants.forEach((responseContent, responsePart) => {
         const methodName = this.methodName + requestPart + responsePart;
-        this.variants.push(new OperationVariant(this, methodName, requestContent, responseContent, this.options));
+        this.variants.push(
+          new OperationVariant(
+            this,
+            methodName,
+            requestContent,
+            responseContent,
+            this.options
+          )
+        );
       });
     });
   }
@@ -306,25 +376,27 @@ export class Operation {
     if (content) {
       const keep = this.keepFullResponseMediaType(content.mediaType);
       let type = content.mediaType;
-      type = content.mediaType.replace(/\/\*/, '');
-      if (type === '*' || type === 'application/octet-stream') {
-        return '$Any';
+      type = content.mediaType.replace(/\/\*/, "");
+      if (type === "*" || type === "application/octet-stream") {
+        return "$Any";
       }
 
-      if (keep !== 'full') {
-        type = last(type.split('/')) as string;
+      if (keep !== "full") {
+        type = last(type.split("/")) as string;
 
-        if (keep !== 'tail') {
-          const plus = type.lastIndexOf('+');
+        if (keep !== "tail") {
+          const plus = type.lastIndexOf("+");
           if (plus >= 0) {
             type = type.substring(plus + 1);
           }
         }
       }
 
-      return this.options.skipJsonSuffix && type === 'json' ? '' : `$${typeName(type)}`;
+      return this.options.skipJsonSuffix && type === "json"
+        ? ""
+        : `$${typeName(type)}`;
     } else {
-      return '';
+      return "";
     }
   }
 
@@ -333,17 +405,20 @@ export class Operation {
    */
   private keepFullResponseMediaType(mediaType: string) {
     if (this.options.keepFullResponseMediaType === true) {
-      return 'full';
+      return "full";
     }
 
     if (Array.isArray(this.options.keepFullResponseMediaType)) {
       for (const check of this.options.keepFullResponseMediaType) {
-        if (check.mediaType === undefined || new RegExp(check.mediaType).test(mediaType)) {
-          return check.use ?? 'short';
+        if (
+          check.mediaType === undefined ||
+          new RegExp(check.mediaType).test(mediaType)
+        ) {
+          return check.use ?? "short";
         }
       }
     }
 
-    return 'short';
+    return "short";
   }
 }

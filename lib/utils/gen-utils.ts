@@ -2,9 +2,9 @@ import fs from 'fs-extra';
 import jsesc from 'jsesc';
 import { camelCase, deburr, kebabCase, upperCase, upperFirst } from 'lodash';
 import path from 'path';
-import { Logger } from './logger';
-import { Model } from './model';
-import { Options } from './options';
+import { Logger } from '../services/logger';
+import { Model } from '../model';
+import { Options } from '../options';
 import {
   OpenAPIObject,
   ReferenceObject,
@@ -12,10 +12,19 @@ import {
   isReferenceObject,
   isArraySchemaObject,
   isNullable,
-  getSchemaType
-} from './openapi-typings';
+  getSchemaType,
+} from '../openapi-typings';
 
-export const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
+export const HTTP_METHODS = [
+  'get',
+  'put',
+  'post',
+  'delete',
+  'options',
+  'head',
+  'patch',
+  'trace',
+];
 type SchemaOrRef = SchemaObject | ReferenceObject;
 
 /**
@@ -53,7 +62,7 @@ export function modelFile(name: string, options: Options): string {
     result += `/${ns}`;
   }
   const file = unqualifiedName(name, options);
-  return result += '/' + fileName(file);
+  return (result += '/' + fileName(file));
 }
 
 /**
@@ -67,7 +76,72 @@ export function namespace(name: string): string | undefined {
   return pos < 0 ? undefined : name.substring(0, pos).replace(/\./g, '/');
 }
 
-const RESERVED_KEYWORDS = ['abstract', 'arguments', 'await', 'boolean', 'break', 'byte', 'case', 'catch', 'char', 'class', 'const', 'continue', 'debugger', 'default', 'delete', 'do', 'double', 'else', 'enum', 'eval', 'export', 'extends', 'false', 'final', 'finally', 'float', 'for', 'function', 'goto', 'if', 'implements', 'import', 'in', 'instanceof', 'int', 'interface', 'let', 'long', 'native', 'new', 'null', 'package', 'private', 'protected', 'public', 'return', 'short', 'static', 'super', 'switch', 'synchronized', 'this', 'throw', 'throws', 'transient', 'true', 'try', 'typeof', 'var', 'void', 'volatile', 'while', 'with', 'yield'];
+const RESERVED_KEYWORDS = [
+  'abstract',
+  'arguments',
+  'await',
+  'boolean',
+  'break',
+  'byte',
+  'case',
+  'catch',
+  'char',
+  'class',
+  'const',
+  'continue',
+  'debugger',
+  'default',
+  'delete',
+  'do',
+  'double',
+  'else',
+  'enum',
+  'eval',
+  'export',
+  'extends',
+  'false',
+  'final',
+  'finally',
+  'float',
+  'for',
+  'function',
+  'goto',
+  'if',
+  'implements',
+  'import',
+  'in',
+  'instanceof',
+  'int',
+  'interface',
+  'let',
+  'long',
+  'native',
+  'new',
+  'null',
+  'package',
+  'private',
+  'protected',
+  'public',
+  'return',
+  'short',
+  'static',
+  'super',
+  'switch',
+  'synchronized',
+  'this',
+  'throw',
+  'throws',
+  'transient',
+  'true',
+  'try',
+  'typeof',
+  'var',
+  'void',
+  'volatile',
+  'while',
+  'with',
+  'yield',
+];
 
 /**
  * If the given name is a JS reserved keyword, suffix it with a `$` character
@@ -136,15 +210,23 @@ export function toBasicChars(text: string, firstNonDigit = false): string {
 /**
  * Returns the TypeScript comments for the given schema description, in a given indentation level
  */
-export function tsComments(description: string | undefined, level: number, deprecated?: boolean) {
+export function tsComments(
+  description: string | undefined,
+  level: number,
+  deprecated?: boolean
+) {
   const indent = '  '.repeat(level);
   if (description === undefined || description.length === 0) {
     return indent + (deprecated ? '/** @deprecated */' : '');
   }
   const lines = description.trim().split('\n');
   let result = '\n' + indent + '/**\n';
-  lines.forEach(line => {
-    result += indent + ' *' + (line === '' ? '' : ' ' + line.replace(/\*\//g, '* / ')) + '\n';
+  lines.forEach((line) => {
+    result +=
+      indent +
+      ' *' +
+      (line === '' ? '' : ' ' + line.replace(/\*\//g, '* / ')) +
+      '\n';
   });
   if (deprecated) {
     result += indent + ' *\n' + indent + ' * @deprecated\n';
@@ -157,14 +239,18 @@ export function tsComments(description: string | undefined, level: number, depre
  * Applies the prefix and suffix to a model class name
  */
 export function modelClass(baseName: string, options: Options) {
-  return `${options.modelPrefix || ''}${typeName(baseName, options)}${options.modelSuffix || ''}`;
+  return `${options.modelPrefix || ''}${typeName(baseName, options)}${
+    options.modelSuffix || ''
+  }`;
 }
 
 /**
  * Applies the prefix and suffix to a service class name
  */
 export function serviceClass(baseName: string, options: Options) {
-  return `${options.servicePrefix || ''}${typeName(baseName, options)}${options.serviceSuffix || 'Service'}`;
+  return `${options.servicePrefix || ''}${typeName(baseName, options)}${
+    options.serviceSuffix || 'Service'
+  }`;
 }
 
 /**
@@ -174,7 +260,7 @@ export function escapeId(name: string) {
   if (/^[a-zA-Z]\w*$/.test(name)) {
     return name;
   } else {
-    return `'${name.replace(/\'/g, '\\\'')}'`;
+    return `'${name.replace(/\'/g, "\\'")}'`;
   }
 }
 
@@ -186,17 +272,28 @@ function maybeAppendNull(type: string, nullable: boolean) {
     // The type itself already includes null
     return type;
   }
-  return (type.includes(' ') ? `(${type})` : type) + (nullable ? ' | null' : '');
+  return (
+    (type.includes(' ') ? `(${type})` : type) + (nullable ? ' | null' : '')
+  );
 }
 
-function rawTsType(schema: SchemaObject, options: Options, openApi: OpenAPIObject, container?: Model): string {
+function rawTsType(
+  schema: SchemaObject,
+  options: Options,
+  openApi: OpenAPIObject,
+  container?: Model
+): string {
   // An union of types
   const union = schema.oneOf || schema.anyOf || [];
   if (union.length > 0) {
     if (union.length > 1) {
-      return `(${union.map(u => tsType(u, options, openApi, container)).join(' | ')})`;
+      return `(${union
+        .map((u) => tsType(u, options, openApi, container))
+        .join(' | ')})`;
     } else {
-      return union.map(u => tsType(u, options, openApi, container)).join(' | ');
+      return union
+        .map((u) => tsType(u, options, openApi, container))
+        .join(' | ');
     }
   }
 
@@ -204,16 +301,18 @@ function rawTsType(schema: SchemaObject, options: Options, openApi: OpenAPIObjec
 
   // Handle OpenAPI 3.1 union types (type array)
   if (Array.isArray(type)) {
-    const nonNullTypes = type.filter(t => t !== 'null');
+    const nonNullTypes = type.filter((t) => t !== 'null');
     const hasNull = type.includes('null');
 
     if (nonNullTypes.length > 1) {
       // Generate union of the different types
-      const unionTypes = nonNullTypes.map(t => {
-        // Create a schema object with single type for recursive processing
-        const singleTypeSchema = { ...schema, type: t as any };
-        return rawTsType(singleTypeSchema, options, openApi, container);
-      }).filter(t => t !== null);
+      const unionTypes = nonNullTypes
+        .map((t) => {
+          // Create a schema object with single type for recursive processing
+          const singleTypeSchema = { ...schema, type: t as any };
+          return rawTsType(singleTypeSchema, options, openApi, container);
+        })
+        .filter((t) => t !== null);
 
       // Remove duplicates
       const uniqueTypes = [...new Set(unionTypes)];
@@ -243,7 +342,9 @@ function rawTsType(schema: SchemaObject, options: Options, openApi: OpenAPIObjec
     // Check for OpenAPI 3.1 prefixItems (tuple types)
     if ('prefixItems' in schema && Array.isArray((schema as any).prefixItems)) {
       const prefixItems = (schema as any).prefixItems;
-      const tupleTypes = prefixItems.map((item: any) => tsType(item, options, openApi, container));
+      const tupleTypes = prefixItems.map((item: any) =>
+        tsType(item, options, openApi, container)
+      );
 
       // Check if additional items are allowed
       const additionalItems = (schema as any).items;
@@ -252,7 +353,12 @@ function rawTsType(schema: SchemaObject, options: Options, openApi: OpenAPIObjec
         return `[${tupleTypes.join(', ')}]`;
       } else if (additionalItems) {
         // Tuple with additional items of specific type
-        const additionalType = tsType(additionalItems, options, openApi, container);
+        const additionalType = tsType(
+          additionalItems,
+          options,
+          openApi,
+          container
+        );
         return `[${tupleTypes.join(', ')}, ...${additionalType}[]]`;
       } else {
         // Tuple with any additional items
@@ -260,7 +366,8 @@ function rawTsType(schema: SchemaObject, options: Options, openApi: OpenAPIObjec
       }
     }
 
-    const items = isArraySchemaObject(schema) && 'items' in schema ? schema.items : {};
+    const items =
+      isArraySchemaObject(schema) && 'items' in schema ? schema.items : {};
     const itemsType = tsType(items, options, openApi, container);
     return `Array<${itemsType}>`;
   }
@@ -269,7 +376,7 @@ function rawTsType(schema: SchemaObject, options: Options, openApi: OpenAPIObjec
   const allOf = schema.allOf || [];
   let intersectionType: string[] = [];
   if (allOf.length > 0) {
-    intersectionType = allOf.map(u => tsType(u, options, openApi, container));
+    intersectionType = allOf.map((u) => tsType(u, options, openApi, container));
   }
 
   // An object
@@ -291,7 +398,11 @@ function rawTsType(schema: SchemaObject, options: Options, openApi: OpenAPIObjec
         continue;
       }
       if ((property as SchemaObject).description) {
-        result += tsComments((property as SchemaObject).description, 0, (property as SchemaObject).deprecated);
+        result += tsComments(
+          (property as SchemaObject).description,
+          0,
+          (property as SchemaObject).deprecated
+        );
       }
       result += `'${propName}'`;
       const propRequired = required && required.includes(propName);
@@ -302,8 +413,14 @@ function rawTsType(schema: SchemaObject, options: Options, openApi: OpenAPIObjec
       result += `: ${propertyType};\n`;
     }
     if (schema.additionalProperties) {
-      const additionalProperties = schema.additionalProperties === true ? {} : schema.additionalProperties;
-      result += `[key: string]: ${tsType(additionalProperties, options, openApi, container)};\n`;
+      const additionalProperties =
+        schema.additionalProperties === true ? {} : schema.additionalProperties;
+      result += `[key: string]: ${tsType(
+        additionalProperties,
+        options,
+        openApi,
+        container
+      )};\n`;
     }
     result += '}';
     intersectionType.push(result);
@@ -314,12 +431,13 @@ function rawTsType(schema: SchemaObject, options: Options, openApi: OpenAPIObjec
   }
 
   // Inline enum
-  const enumValues = schema.enum || ((schema as any).const ? [(schema as any).const] : []);
+  const enumValues =
+    schema.enum || ((schema as any).const ? [(schema as any).const] : []);
   if (enumValues.length > 0) {
     if (type === 'number' || type === 'integer' || type === 'boolean') {
       return enumValues.join(' | ');
     } else {
-      return enumValues.map(v => `'${jsesc(v)}'`).join(' | ');
+      return enumValues.map((v) => `'${jsesc(v)}'`).join(' | ');
     }
   }
 
@@ -341,7 +459,12 @@ function rawTsType(schema: SchemaObject, options: Options, openApi: OpenAPIObjec
 /**
  * Returns the TypeScript type for the given type and options
  */
-export function tsType(schemaOrRef: SchemaOrRef | undefined, options: Options, openApi: OpenAPIObject, container?: Model): string {
+export function tsType(
+  schemaOrRef: SchemaOrRef | undefined,
+  options: Options,
+  openApi: OpenAPIObject,
+  container?: Model
+): string {
   if (!schemaOrRef) {
     // No schema
     return 'any';
@@ -356,7 +479,10 @@ export function tsType(schemaOrRef: SchemaOrRef | undefined, options: Options, o
       return maybeAppendNull(container.typeName, isNullable(resolved));
     }
     // Check if the container has an import alias for this reference
-    if (container && typeof (container as any).getImportTypeName === 'function') {
+    if (
+      container &&
+      typeof (container as any).getImportTypeName === 'function'
+    ) {
       const aliasedTypeName = (container as any).getImportTypeName(name);
       return maybeAppendNull(aliasedTypeName, isNullable(resolved));
     }
@@ -402,9 +528,11 @@ export function deleteDirRecursive(dir: string) {
   if (fs.existsSync(dir)) {
     fs.readdirSync(dir).forEach((file: any) => {
       const curPath = path.join(dir, file);
-      if (fs.lstatSync(curPath).isDirectory()) { // recurse
+      if (fs.lstatSync(curPath).isDirectory()) {
+        // recurse
         deleteDirRecursive(curPath);
-      } else { // delete file
+      } else {
+        // delete file
         fs.unlinkSync(curPath);
       }
     });
@@ -415,7 +543,12 @@ export function deleteDirRecursive(dir: string) {
 /**
  * Synchronizes the files from the source to the target directory. Optionally remove stale files.
  */
-export function syncDirs(srcDir: string, destDir: string, removeStale: boolean, logger: Logger): any {
+export function syncDirs(
+  srcDir: string,
+  destDir: string,
+  removeStale: boolean,
+  logger: Logger
+): any {
   fs.ensureDirSync(destDir);
   const srcFiles = fs.readdirSync(srcDir);
   const destFiles = fs.readdirSync(destDir);
@@ -428,7 +561,9 @@ export function syncDirs(srcDir: string, destDir: string, removeStale: boolean, 
     } else {
       // Read the content of both files and update if they differ
       const srcContent = fs.readFileSync(srcFile, { encoding: 'utf-8' });
-      const destContent = fs.existsSync(destFile) ? fs.readFileSync(destFile, { encoding: 'utf-8' }) : null;
+      const destContent = fs.existsSync(destFile)
+        ? fs.readFileSync(destFile, { encoding: 'utf-8' })
+        : null;
       if (srcContent !== destContent) {
         fs.writeFileSync(destFile, srcContent, { encoding: 'utf-8' });
         logger.debug('Wrote ' + destFile);
@@ -450,22 +585,38 @@ export function syncDirs(srcDir: string, destDir: string, removeStale: boolean, 
 /**
  * Recursively finds all discriminators from a base schema and its inheritance chain for a derived schema.
  */
-function findAllDiscriminators(baseSchemaOrRef: SchemaObject | ReferenceObject, derivedSchema: SchemaObject, openApi: OpenAPIObject): Array<{propName: string, value: string}> {
-  const discriminators: Array<{propName: string, value: string}> = [];
+function findAllDiscriminators(
+  baseSchemaOrRef: SchemaObject | ReferenceObject,
+  derivedSchema: SchemaObject,
+  openApi: OpenAPIObject
+): Array<{ propName: string; value: string }> {
+  const discriminators: Array<{ propName: string; value: string }> = [];
   const visited = new Set<string>();
 
-  function collectDiscriminators(currentSchemaOrRef: SchemaObject | ReferenceObject) {
-    const currentSchema = (isReferenceObject(currentSchemaOrRef) ? resolveRef(openApi, currentSchemaOrRef.$ref) : currentSchemaOrRef) as SchemaObject;
+  function collectDiscriminators(
+    currentSchemaOrRef: SchemaObject | ReferenceObject
+  ) {
+    const currentSchema = (
+      isReferenceObject(currentSchemaOrRef)
+        ? resolveRef(openApi, currentSchemaOrRef.$ref)
+        : currentSchemaOrRef
+    ) as SchemaObject;
 
     // Avoid infinite recursion
-    const schemaKey = isReferenceObject(currentSchemaOrRef) ? currentSchemaOrRef.$ref : JSON.stringify(currentSchema);
+    const schemaKey = isReferenceObject(currentSchemaOrRef)
+      ? currentSchemaOrRef.$ref
+      : JSON.stringify(currentSchema);
     if (visited.has(schemaKey)) {
       return;
     }
     visited.add(schemaKey);
 
     // Check if current schema has a discriminator
-    const discriminator = tryGetDiscriminator(currentSchemaOrRef, derivedSchema, openApi);
+    const discriminator = tryGetDiscriminator(
+      currentSchemaOrRef,
+      derivedSchema,
+      openApi
+    );
     if (discriminator) {
       discriminators.push(discriminator);
     }
@@ -485,15 +636,27 @@ function findAllDiscriminators(baseSchemaOrRef: SchemaObject | ReferenceObject, 
 /**
  * Tries to get a discriminator info from a base schema and for a derived one.
  */
-function tryGetDiscriminator(baseSchemaOrRef: SchemaObject | ReferenceObject, derivedSchema: SchemaObject, openApi: OpenAPIObject) {
-  const baseSchema = (isReferenceObject(baseSchemaOrRef) ? resolveRef(openApi, baseSchemaOrRef.$ref) : baseSchemaOrRef) as SchemaObject;
+function tryGetDiscriminator(
+  baseSchemaOrRef: SchemaObject | ReferenceObject,
+  derivedSchema: SchemaObject,
+  openApi: OpenAPIObject
+) {
+  const baseSchema = (
+    isReferenceObject(baseSchemaOrRef)
+      ? resolveRef(openApi, baseSchemaOrRef.$ref)
+      : baseSchemaOrRef
+  ) as SchemaObject;
   const discriminatorProp = baseSchema.discriminator?.propertyName;
   if (discriminatorProp) {
-    const discriminatorValue = tryGetDiscriminatorValue(baseSchema, derivedSchema, openApi);
+    const discriminatorValue = tryGetDiscriminatorValue(
+      baseSchema,
+      derivedSchema,
+      openApi
+    );
     if (discriminatorValue) {
       return {
         propName: discriminatorProp,
-        value: discriminatorValue
+        value: discriminatorValue,
       };
     }
   }
@@ -503,11 +666,17 @@ function tryGetDiscriminator(baseSchemaOrRef: SchemaObject | ReferenceObject, de
 /**
  * Tries to get a discriminator value from a base schema and for a derived one.
  */
-function tryGetDiscriminatorValue(baseSchema: SchemaObject, derivedSchema: SchemaObject, openApi: OpenAPIObject): string | null {
+function tryGetDiscriminatorValue(
+  baseSchema: SchemaObject,
+  derivedSchema: SchemaObject,
+  openApi: OpenAPIObject
+): string | null {
   const mapping = baseSchema.discriminator?.mapping;
 
   if (mapping) {
-    const mappingIndex = Object.values(mapping).findIndex((ref) => resolveRef(openApi, ref) === derivedSchema);
+    const mappingIndex = Object.values(mapping).findIndex(
+      (ref) => resolveRef(openApi, ref) === derivedSchema
+    );
     return Object.keys(mapping)[mappingIndex] ?? null;
   }
 
