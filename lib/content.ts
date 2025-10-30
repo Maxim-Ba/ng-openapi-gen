@@ -1,6 +1,6 @@
-import { tsType } from './gen-utils';
+import { tsType } from './utils/gen-utils';
 import { MediaTypeObject, OpenAPIObject } from './openapi-typings';
-import { Options } from './options';
+import { Options } from './configs/options';
 
 /**
  * Either a request body or response content
@@ -12,7 +12,8 @@ export class Content {
     public mediaType: string,
     public spec: MediaTypeObject,
     public options: Options,
-    public openApi: OpenAPIObject) {
+    public openApi: OpenAPIObject
+  ) {
     this.type = tsType(spec.schema, options, openApi);
   }
 }

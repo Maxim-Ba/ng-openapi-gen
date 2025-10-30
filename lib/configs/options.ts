@@ -1,7 +1,5 @@
-
 /** Options used by ng-openapi-gen */
 export interface Options {
-
   /** The input file or URL to the OpenAPI 3 specification, JSON or YAML, local file or URL */
   input: string;
 
@@ -143,5 +141,14 @@ export interface Options {
    * 'tail':      application/x-spring-data-compact+json    ->    getEntities$XSpringDataCompactJson
    * 'full':      application/x-spring-data-compact+json    ->    getEntities$ApplicationXSpringDataCompactJson
    */
-  keepFullResponseMediaType?: boolean | Array<{ mediaType?: string; use: 'full' | 'tail' | 'short' }>;
+  keepFullResponseMediaType?:
+    | boolean
+    | Array<{ mediaType?: string; use: 'full' | 'tail' | 'short' }>;
+
+  /** Try parse and show logs */
+  dryRun?: boolean;
+  /**
+   * When true, the BigInt type will be defined in the generated code on int64 values.
+   */
+  defineBigInt?: boolean;
 }

@@ -1,0 +1,6 @@
+{
+  "$schema": "../ng-openapi-gen-schema.json",
+  "input": "bigint.json",
+  "output": "out/bigint",
+  "ignoreUnusedModels": false
+}

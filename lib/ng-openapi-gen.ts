@@ -8,21 +8,28 @@ import {
   PathItemObject,
   PathsObject,
   ReferenceObject,
-  SchemaObject
+  SchemaObject,
 } from './openapi-typings';
 import fs from 'fs-extra';
 import os from 'os';
 import path from 'path';
-import { parseOptions } from './cmd-args';
-import { HTTP_METHODS, deleteDirRecursive, methodName, simpleName, syncDirs, resolveRef } from './gen-utils';
-import { Globals } from './globals';
-import { HandlebarsManager } from './handlebars-manager';
-import { Logger } from './logger';
+import { parseOptions } from './configs/cmd-args';
+import {
+  HTTP_METHODS,
+  deleteDirRecursive,
+  methodName,
+  simpleName,
+  syncDirs,
+  resolveRef,
+} from './utils/gen-utils';
+import { Globals } from './configs/globals';
+import { HandlebarsManager } from './handlebars/handlebars-manager';
+import { Logger } from './services/logger';
 import { Model } from './model';
 import { Operation } from './operation';
-import { Options } from './options';
+import { Options } from './configs/options';
 import { Service } from './service';
-import { Templates } from './templates';
+import { Templates } from './handlebars/templates';
 import { ModelIndex } from './model-index';
 
 /**
@@ -39,10 +46,7 @@ export class NgOpenApiGen {
   logger: Logger;
   tempDir: string;
 
-  constructor(
-    public openApi: OpenAPIObject,
-    public options: Options) {
-
+  constructor(public openApi: OpenAPIObject, public options: Options) {
     this.logger = new Logger(options.silent);
     this.setDefaults();
 
@@ -71,9 +75,12 @@ export class NgOpenApiGen {
   /**
    * Set the temp dir to a system temporary directory if option useTempDir is set
    */
-  initTempDir(): void {
+  private initTempDir(): void {
     if (this.options.useTempDir === true) {
-      const systemTempDir = path.join(os.tmpdir(), `ng-openapi-gen-${path.basename(this.outDir)}$`);
+      const systemTempDir = path.join(
+        os.tmpdir(),
+        `ng-openapi-gen-${path.basename(this.outDir)}$`
+      );
       this.tempDir = systemTempDir;
     }
   }
@@ -96,7 +103,7 @@ export class NgOpenApiGen {
         }
       }
 
-      // Generate each service and function
+      // Generate each service
       const generateServices = !!this.options.services;
       const services = [...this.services.values()];
       for (const service of services) {
@@ -106,13 +113,16 @@ export class NgOpenApiGen {
       }
 
       // Generate each function
-      const functions = services.reduce((acc, service) => [
-        ...acc,
-        ...service.operations.reduce((opAcc, operation) => [
-          ...opAcc,
-          ...operation.variants
-        ], [])
-      ], []);
+      const functions = services.reduce(
+        (acc, service) => [
+          ...acc,
+          ...service.operations.reduce(
+            (opAcc, operation) => [...opAcc, ...operation.variants],
+            []
+          ),
+        ],
+        []
+      );
       for (const fn of functions) {
         this.write('fn', fn, fn.importFile, fn.importPath);
       }
@@ -121,7 +131,7 @@ export class NgOpenApiGen {
       const general = {
         services: services,
         models: models,
-        functions: functions
+        functions: functions,
       };
 
       // Generate the general files
@@ -134,13 +144,24 @@ export class NgOpenApiGen {
       if (this.globals.apiServiceFile) {
         this.write('apiService', general, this.globals.apiServiceFile);
       }
-      if (generateServices && this.globals.moduleClass && this.globals.moduleFile) {
+      if (
+        generateServices &&
+        this.globals.moduleClass &&
+        this.globals.moduleFile
+      ) {
         this.write('module', general, this.globals.moduleFile);
       }
 
-      const modelIndex = this.globals.modelIndexFile || this.options.indexFile ? new ModelIndex(models, this.options) : null;
+      const modelIndex =
+        this.globals.modelIndexFile || this.options.indexFile
+          ? new ModelIndex(models, this.options)
+          : null;
       if (this.globals.modelIndexFile) {
-        this.write('modelIndex', { ...general, modelIndex }, this.globals.modelIndexFile);
+        this.write(
+          'modelIndex',
+          { ...general, modelIndex },
+          this.globals.modelIndexFile
+        );
       }
       if (this.globals.functionIndexFile) {
         this.write('functionIndex', general, this.globals.functionIndexFile);
@@ -153,16 +174,28 @@ export class NgOpenApiGen {
       }
 
       // Now synchronize the temp to the output folder
-      syncDirs(this.tempDir, this.outDir, this.options.removeStaleFiles !== false, this.logger);
+      syncDirs(
+        this.tempDir,
+        this.outDir,
+        this.options.removeStaleFiles !== false,
+        this.logger
+      );
 
-      this.logger.info(`Generation from ${this.options.input} finished with ${models.length} models and ${services.length} services.`);
+      this.logger.info(
+        `Generation from ${this.options.input} finished with ${models.length} models and ${services.length} services.`
+      );
     } finally {
       // Always remove the temporary directory
       deleteDirRecursive(this.tempDir);
     }
   }
 
-  private write(template: string, model: any, baseName: string, subDir?: string) {
+  private write(
+    template: string,
+    model: any,
+    baseName: string,
+    subDir?: string
+  ) {
     const ts = this.setEndOfLine(this.templates.apply(template, model));
     const file = path.join(this.tempDir, subDir || '.', `${baseName}.ts`);
     const dir = path.dirname(file);
@@ -178,11 +211,18 @@ export class NgOpenApiGen {
 
   private readTemplates() {
     const hasLib = __dirname.endsWith(path.sep + 'lib');
-    const builtInDir = path.join(__dirname, hasLib ? '../templates' : 'templates');
+    const builtInDir = path.join(
+      __dirname,
+      hasLib ? '../templates' : 'templates'
+    );
     const customDir = this.options.templates || '';
     this.globals = new Globals(this.options);
     this.globals.rootUrl = this.readRootUrl();
-    this.templates = new Templates(builtInDir, customDir, this.handlebarsManager.instance);
+    this.templates = new Templates(
+      builtInDir,
+      customDir,
+      this.handlebarsManager.instance
+    );
     this.templates.setGlobals(this.globals);
   }
 
@@ -238,28 +278,42 @@ export class NgOpenApiGen {
           if (methodSpec) {
             let id = methodSpec.operationId;
             if (id) {
-            // Make sure the id is valid
+              // Make sure the id is valid
               id = methodName(id);
             } else {
-            // Generate an id
+              // Generate an id
               id = methodName(`${opPath}.${method}`);
-              this.logger.warn(`Operation '${opPath}.${method}' didn't specify an 'operationId'. Assuming '${id}'.`);
+              this.logger.warn(
+                `Operation '${opPath}.${method}' didn't specify an 'operationId'. Assuming '${id}'.`
+              );
             }
             if (this.operations.has(id)) {
-            // Duplicated id. Add a suffix
+              // Duplicated id. Add a suffix
               let suffix = 0;
               let newId = id;
               while (this.operations.has(newId)) {
                 newId = `${id}_${++suffix}`;
               }
-              this.logger.warn(`Duplicate operation id '${id}'. Assuming id ${newId} for operation '${opPath}.${method}'.`);
+              this.logger.warn(
+                `Duplicate operation id '${id}'. Assuming id ${newId} for operation '${opPath}.${method}'.`
+              );
               id = newId;
             }
 
-            const operation = new Operation(this.openApi, opPath, pathSpec, method, id, methodSpec, this.options);
+            const operation = new Operation(
+              this.openApi,
+              opPath,
+              pathSpec,
+              method,
+              id,
+              methodSpec,
+              this.options
+            );
             // Set a default tag if no tags are found
             if (operation.tags.length === 0) {
-              this.logger.warn(`No tags set on operation '${opPath}.${method}'. Assuming '${defaultTag}'.`);
+              this.logger.warn(
+                `No tags set on operation '${opPath}.${method}'. Assuming '${defaultTag}'.`
+              );
               operation.tags.push(defaultTag);
             }
             for (const tag of operation.tags) {
@@ -283,15 +337,19 @@ export class NgOpenApiGen {
       const tags = this.openApi.tags || [];
       for (const tagName of operationsByTag.keys()) {
         if (includeTags.length > 0 && !includeTags.includes(tagName)) {
-          this.logger.info(`Ignoring tag ${tagName} because it is not listed in the 'includeTags' option`);
+          this.logger.info(
+            `Ignoring tag ${tagName} because it is not listed in the 'includeTags' option`
+          );
           continue;
         }
         if (excludeTags.length > 0 && excludeTags.includes(tagName)) {
-          this.logger.info(`Ignoring tag ${tagName} because it is listed in the 'excludeTags' option`);
+          this.logger.info(
+            `Ignoring tag ${tagName} because it is listed in the 'excludeTags' option`
+          );
           continue;
         }
         const operations = operationsByTag.get(tagName) || [];
-        const tag = tags.find(t => t.name === tagName) || { name: tagName };
+        const tag = tags.find((t) => t.name === tagName) || { name: tagName };
         const service = new Service(tag, operations, this.options);
         this.services.set(tag.name, service);
       }
@@ -324,12 +382,16 @@ export class NgOpenApiGen {
     // Collect dependencies on models themselves
     const referencedModels = Array.from(usedNames);
     usedNames.clear();
-    referencedModels.forEach(name => this.collectDependencies(name, usedNames));
+    referencedModels.forEach((name) =>
+      this.collectDependencies(name, usedNames)
+    );
 
     // Then delete all unused models
     for (const model of this.models.values()) {
       if (!usedNames.has(model.name)) {
-        this.logger.debug(`Ignoring model ${model.name} because it is not used anywhere`);
+        this.logger.debug(
+          `Ignoring model ${model.name} because it is not used anywhere`
+        );
         this.models.delete(model.name);
       }
     }
@@ -344,10 +406,14 @@ export class NgOpenApiGen {
     // Add the model name itself
     usedNames.add(model.name);
     // Then find all referenced names and recurse
-    this.allReferencedNames(model.schema).forEach(n => this.collectDependencies(n, usedNames));
+    this.allReferencedNames(model.schema).forEach((n) =>
+      this.collectDependencies(n, usedNames)
+    );
   }
 
-  private allReferencedNames(schema: SchemaObject | ReferenceObject | undefined): string[] {
+  private allReferencedNames(
+    schema: SchemaObject | ReferenceObject | undefined
+  ): string[] {
     if (!schema) {
       return [];
     }
@@ -357,16 +423,28 @@ export class NgOpenApiGen {
     }
     // Now we know it's a SchemaObject
     const result: string[] = [];
-    (schema.allOf || []).forEach(s => Array.prototype.push.apply(result, this.allReferencedNames(s)));
-    (schema.anyOf || []).forEach(s => Array.prototype.push.apply(result, this.allReferencedNames(s)));
-    (schema.oneOf || []).forEach(s => Array.prototype.push.apply(result, this.allReferencedNames(s)));
+    (schema.allOf || []).forEach((s) =>
+      Array.prototype.push.apply(result, this.allReferencedNames(s))
+    );
+    (schema.anyOf || []).forEach((s) =>
+      Array.prototype.push.apply(result, this.allReferencedNames(s))
+    );
+    (schema.oneOf || []).forEach((s) =>
+      Array.prototype.push.apply(result, this.allReferencedNames(s))
+    );
     if (schema.properties) {
       for (const prop of Object.keys(schema.properties)) {
-        Array.prototype.push.apply(result, this.allReferencedNames(schema.properties[prop]));
+        Array.prototype.push.apply(
+          result,
+          this.allReferencedNames(schema.properties[prop])
+        );
       }
     }
     if (typeof schema.additionalProperties === 'object') {
-      Array.prototype.push.apply(result, this.allReferencedNames(schema.additionalProperties));
+      Array.prototype.push.apply(
+        result,
+        this.allReferencedNames(schema.additionalProperties)
+      );
     }
     // Type guard for ArraySchemaObject (has items property)
     if ('type' in schema && schema.type === 'array' && 'items' in schema) {
@@ -384,7 +462,9 @@ export class NgOpenApiGen {
     // Check if it's a supported version (3.0.x or 3.1.x)
     const versionRegex = /^3\.(0|1)(\.\d+)?$/;
     if (!versionRegex.test(version)) {
-      throw new Error(`Unsupported OpenAPI version: ${version}. Only OpenAPI 3.0.x and 3.1.x are supported.`);
+      throw new Error(
+        `Unsupported OpenAPI version: ${version}. Only OpenAPI 3.0.x and 3.1.x are supported.`
+      );
     }
 
     this.logger.info(`Using OpenAPI specification version: ${version}`);
@@ -392,14 +472,14 @@ export class NgOpenApiGen {
 
   private setEndOfLine(text: string): string {
     switch (this.options.endOfLineStyle) {
-    case 'cr':
-      return eol.cr(text);
-    case 'lf':
-      return eol.lf(text);
-    case 'crlf':
-      return eol.crlf(text);
-    default:
-      return eol.auto(text);
+      case 'cr':
+        return eol.cr(text);
+      case 'lf':
+        return eol.lf(text);
+      case 'crlf':
+        return eol.crlf(text);
+      default:
+        return eol.auto(text);
     }
   }
 
@@ -423,66 +503,57 @@ export class NgOpenApiGen {
  */
 export async function runNgOpenApiGen() {
   const options = parseOptions();
-  const refParser = new $RefParser();
-  let input = options.input;
-
-  const timeout = options.fetchTimeout == null ? 20000 : options.fetchTimeout;
-
   try {
+    const refParser = new $RefParser();
     // If input is a URL, try downloading it locally first to avoid URL-based $ref resolution issues
-    if (input.startsWith('http://') || input.startsWith('https://')) {
-      try {
-        const response = await fetch(input);
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        const specContent = await response.text();
+    const input =
+      options.input.startsWith('http://') ||
+      options.input.startsWith('https://')
+        ? await createOpenAPIFile(options.input)
+        : options.input;
 
-        // Write to a temporary file
-        const tempFile = path.join(os.tmpdir(), `ng-openapi-gen-${Date.now()}.json`);
-        await fs.writeFile(tempFile, specContent);
-        input = tempFile;
-
-        // Clean up temp file after processing
-        process.on('exit', () => {
-          try {
-            fs.unlinkSync(tempFile);
-          } catch {
-            // Ignore cleanup errors
-          }
-        });
-      } catch (fetchError) {
-        console.warn(`Failed to download spec from URL, will try direct parsing: ${fetchError}`);
-        // Fall back to original input
-        input = options.input;
-      }
-    }
+    const timeout = options.fetchTimeout == null ? 20000 : options.fetchTimeout;
 
     // Parse the OpenAPI specification without dereferencing to preserve $ref properties
     // The generator expects $ref properties to remain intact for proper model generation
-    const openApi = await refParser.parse(input, {
+    const openApi = (await refParser.parse(input, {
       resolve: {
-        http: { timeout }
-      }
-    }) as OpenAPIObject;
+        http: { timeout },
+      },
+    })) as OpenAPIObject;
+    if (options.dryRun) {
+      fs.writeFileSync('openApi.json', JSON.stringify(openApi, null, 2));
+      debugger;
+      return ;
+    }
 
-    const {excludeTags = [], excludePaths = [], includeTags = []} = options;
-    openApi.paths = filterPaths(openApi.paths ?? {}, excludeTags, excludePaths, includeTags);
-
+    const { excludeTags = [], excludePaths = [], includeTags = [] } = options;
+    openApi.paths = filterPaths(
+      openApi.paths ?? {},
+      excludeTags,
+      excludePaths,
+      includeTags
+    );
+    //
     const gen = new NgOpenApiGen(openApi, options);
 
     gen.generate();
   } catch (err) {
-    console.log(`Error on API generation from ${input}: ${err}`);
+    console.log(`Error on API generation from ${options.input}: ${err}`);
     process.exit(1);
   }
 }
 
-export function filterPaths(paths: PathsObject, excludeTags: Options['excludeTags'] = [], excludePaths: Options['excludePaths'] = [], includeTags: Options['includeTags'] = []) {
+export function filterPaths(
+  paths: PathsObject,
+  excludeTags: Options['excludeTags'] = [],
+  excludePaths: Options['excludePaths'] = [],
+  includeTags: Options['includeTags'] = []
+): PathsObject {
   paths = JSON.parse(JSON.stringify(paths));
   const filteredPaths: PathsObject = {};
   for (const key in paths) {
-    if (!paths.hasOwnProperty(key)) continue ;
+    if (!paths.hasOwnProperty(key)) continue;
 
     if (excludePaths?.includes(key)) {
       console.log(`Path ${key} is excluded by excludePaths`);
@@ -493,7 +564,16 @@ export function filterPaths(paths: PathsObject, excludeTags: Options['excludeTag
     if (!pathItem) continue;
 
     let shouldRemovePath = false;
-    const httpMethods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as const;
+    const httpMethods = [
+      'get',
+      'put',
+      'post',
+      'delete',
+      'options',
+      'head',
+      'patch',
+      'trace',
+    ] as const;
 
     for (const method of httpMethods) {
       const operation = pathItem[method];
@@ -501,16 +581,19 @@ export function filterPaths(paths: PathsObject, excludeTags: Options['excludeTag
 
       const tags: string[] = operation.tags || [];
       // if tag on method in includeTags then continue
-      if (tags.some(tag => includeTags.includes(tag))) {
+      if (tags.some((tag) => includeTags.includes(tag))) {
         continue;
       }
       // if tag on method in excludeTags then remove the method
-      if (tags.some(tag => excludeTags.includes(tag)) || !!includeTags?.length) {
+      if (
+        tags.some((tag) => excludeTags.includes(tag)) ||
+        !!includeTags?.length
+      ) {
         console.log(`Path ${key} is excluded by excludeTags`);
         delete (pathItem as any)[method];
 
         // if path has no method left then "should remove"
-        const remainingMethods = httpMethods.filter(m => pathItem[m]);
+        const remainingMethods = httpMethods.filter((m) => pathItem[m]);
         if (remainingMethods.length === 0) {
           shouldRemovePath = true;
           break;
@@ -525,3 +608,35 @@ export function filterPaths(paths: PathsObject, excludeTags: Options['excludeTag
   return filteredPaths;
 }
 
+async function createOpenAPIFile(input: string): Promise<string> {
+  try {
+    const response = await fetch(input);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    const specContent = await response.text();
+
+    // Write to a temporary file
+    const tempFile = path.join(
+      os.tmpdir(),
+      `ng-openapi-gen-${Date.now()}.json`
+    );
+    await fs.writeFile(tempFile, specContent);
+
+    // Clean up temp file after processing
+    process.on('exit', () => {
+      try {
+        fs.unlinkSync(tempFile);
+      } catch {
+        // Ignore cleanup errors
+      }
+    });
+    return tempFile;
+  } catch (fetchError) {
+    console.warn(
+      `Failed to download spec from URL, will try direct parsing: ${fetchError}`
+    );
+    // Fall back to original input
+    return input;
+  }
+}

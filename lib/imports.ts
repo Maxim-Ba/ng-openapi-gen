@@ -1,6 +1,6 @@
-import { modelFile, qualifiedName, unqualifiedName } from './gen-utils';
+import { modelFile, qualifiedName, unqualifiedName } from './utils/gen-utils';
 import { Importable } from './importable';
-import { Options } from './options';
+import { Options } from './configs/options';
 
 /** A general import */
 export class Import implements Importable {
@@ -20,7 +20,14 @@ export class Import implements Importable {
   importTypeName?: string;
   importQualifiedName?: string;
 
-  constructor(name: string, typeName: string, qName: string, path: string, file: string, typeOnly: boolean) {
+  constructor(
+    name: string,
+    typeName: string,
+    qName: string,
+    path: string,
+    file: string,
+    typeOnly: boolean
+  ) {
     this.name = name;
     this.typeName = typeName;
     this.qualifiedName = qName;
@@ -28,7 +35,13 @@ export class Import implements Importable {
     this.typeOnly = typeOnly;
     this.path = path;
     this.file = file;
-    this.fullPath = `${this.path.split('/').filter(p => p.length).join('/')}/${this.file.split('/').filter(p => p.length).join('/')}`;
+    this.fullPath = `${this.path
+      .split('/')
+      .filter((p) => p.length)
+      .join('/')}/${this.file
+      .split('/')
+      .filter((p) => p.length)
+      .join('/')}`;
 
     this.importName = name;
     this.importPath = path;
@@ -44,8 +57,7 @@ export class Import implements Importable {
 export class Imports {
   private _imports = new Map<string, Import>();
 
-  constructor(private options: Options, private currentTypeName?: string) {
-  }
+  constructor(private options: Options, private currentTypeName?: string) {}
 
   /**
    * Adds an import
@@ -70,10 +82,24 @@ export class Imports {
         importQualifiedName = aliasedTypeName;
       }
 
-      imp = new Import(param, importTypeName, importQualifiedName, 'models/', modelFile(param, this.options), typeOnly);
+      imp = new Import(
+        param,
+        importTypeName,
+        importQualifiedName,
+        'models/',
+        modelFile(param, this.options),
+        typeOnly
+      );
     } else {
       // An Importable
-      imp = new Import(param.importName, param.importTypeName ?? param.importName, param.importQualifiedName ?? param.importName, `${param.importPath}`, param.importFile, typeOnly);
+      imp = new Import(
+        param.importName,
+        param.importTypeName ?? param.importName,
+        param.importQualifiedName ?? param.importName,
+        `${param.importPath}`,
+        param.importFile,
+        typeOnly
+      );
     }
     this._imports.set(imp.name, imp);
   }

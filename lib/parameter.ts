@@ -1,6 +1,6 @@
-import { escapeId, tsComments, tsType } from './gen-utils';
+import { escapeId, tsComments, tsType } from './utils/gen-utils';
 import { OpenAPIObject, ParameterObject } from './openapi-typings';
-import { Options } from './options';
+import { Options } from './configs/options';
 
 type ParameterLocation = 'query' | 'header' | 'path' | 'cookie';
 
@@ -8,7 +8,6 @@ type ParameterLocation = 'query' | 'header' | 'path' | 'cookie';
  * An operation parameter
  */
 export class Parameter {
-
   var: string;
   varAccess: string;
   name: string;
@@ -21,7 +20,11 @@ export class Parameter {
   parameterOptions: string;
   specific = false;
 
-  constructor(public spec: ParameterObject, options: Options, openApi: OpenAPIObject) {
+  constructor(
+    public spec: ParameterObject,
+    options: Options,
+    openApi: OpenAPIObject
+  ) {
     this.name = spec.name;
     this.var = escapeId(this.name);
     this.varAccess = this.var.includes('\'') ? `[${this.var}]` : `.${this.var}`;

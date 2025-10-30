@@ -2,7 +2,7 @@ import { NgOpenApiGen } from '../lib/ng-openapi-gen';
 import options from './templates.config.json';
 import templatesSpec from './templates.json';
 import * as fs from 'fs';
-import { Options } from '../lib/options';
+import { Options } from '../lib/configs/options';
 import { OpenAPIObject } from '../lib/openapi-typings';
 
 const spec = templatesSpec as unknown as OpenAPIObject;

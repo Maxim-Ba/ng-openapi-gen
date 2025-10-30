@@ -1,6 +1,6 @@
 import { ArgumentParser } from 'argparse';
-import pkg from '../package.json';
-import schema from '../ng-openapi-gen-schema.json';
+import pkg from '../../package.json';
+import schema from '../../ng-openapi-gen-schema.json';
 import { Options } from './options.js';
 import fs from 'fs';
 import { kebabCase } from 'lodash';

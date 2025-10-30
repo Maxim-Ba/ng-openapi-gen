@@ -1,0 +1,63 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "BigInt Test API",
+    "version": "1.0.0"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "TestModel": {
+        "type": "object",
+        "properties": {
+          "int64Field": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "int32Field": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "integerField": {
+            "type": "integer"
+          },
+          "stringField": {
+            "type": "string"
+          },
+          "nestedObject": {
+            "type": "object",
+            "properties": {
+              "nestedInt64": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "nestedInt32": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        }
+      },
+      "ArrayModel": {
+        "type": "object",
+        "properties": {
+          "int64Array": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "int32Array": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      }
+    }
+  }
+}

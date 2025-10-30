@@ -2,7 +2,7 @@ import { upperFirst } from 'lodash';
 import { ClassDeclaration, FunctionDeclaration, InterfaceDeclaration, TypescriptParser } from 'typescript-parser';
 import { Content } from '../lib/content';
 import { NgOpenApiGen } from '../lib/ng-openapi-gen';
-import { Options } from '../lib/options';
+import { Options } from '../lib/configs/options';
 import options from './all-operations.config.json';
 import allOperationsSpec from './all-operations.json';
 import { OpenAPIObject } from '../lib/openapi-typings';

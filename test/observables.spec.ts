@@ -2,7 +2,7 @@ import { NgOpenApiGen } from '../lib/ng-openapi-gen';
 import options from './observables.config.json';
 import petstoreSpec from './petstore-3.0.json';
 import * as fs from 'fs';
-import { Options } from '../lib/options';
+import { Options } from '../lib/configs/options';
 import { OpenAPIObject } from '../lib/openapi-typings';
 
 const spec = petstoreSpec as unknown as OpenAPIObject;

@@ -1,7 +1,7 @@
 import { TypeAliasDeclaration, TypescriptParser } from 'typescript-parser';
 import { NgOpenApiGen } from '../lib/ng-openapi-gen';
 import { OpenAPIObject } from '../lib/openapi-typings';
-import { Options } from '../lib/options';
+import { Options } from '../lib/configs/options';
 import options from './discriminator-inheritance.config.json';
 import spec from './discriminator-inheritance.json';
 

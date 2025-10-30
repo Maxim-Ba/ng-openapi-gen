@@ -1,6 +1,6 @@
 import jsesc from 'jsesc';
-import { enumName } from './gen-utils';
-import { Options } from './options';
+import { enumName } from './utils/gen-utils';
+import { Options } from './configs/options';
 
 /**
  * Represents a possible enumerated value
@@ -10,7 +10,13 @@ export class EnumValue {
   value: string;
   description: string;
 
-  constructor(public type: string, name: string | undefined, description: string | undefined, _value: any, public options: Options) {
+  constructor(
+    public type: string,
+    name: string | undefined,
+    description: string | undefined,
+    _value: any,
+    public options: Options
+  ) {
     const value = String(_value);
     this.name = name || enumName(value, options);
     this.description = description || this.name;

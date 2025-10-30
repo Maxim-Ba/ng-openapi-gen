@@ -2,7 +2,7 @@ import { NgOpenApiGen } from '../lib/ng-openapi-gen';
 import options from './enums.config.json';
 import enumsSpec from './enums.json';
 import * as fs from 'fs';
-import { Options } from '../lib/options';
+import { Options } from '../lib/configs/options';
 import { OpenAPIObject } from '../lib/openapi-typings';
 
 const spec = enumsSpec as unknown as OpenAPIObject;

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import * as Handlebars from 'handlebars';
-import { Options } from './options';
+import { Options } from '../configs/options';
 
 /**
  * Handlebars manager

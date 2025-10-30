@@ -1,6 +1,6 @@
 import { ClassDeclaration, TypescriptParser } from 'typescript-parser';
 import { NgOpenApiGen } from '../lib/ng-openapi-gen';
-import { Options } from '../lib/options';
+import { Options } from '../lib/configs/options';
 import options from './skipJsonSuffix.config.json';
 import skipJsonSuffixSpec from './skipJsonSuffix.json';
 import { OpenAPIObject } from '../lib/openapi-typings';

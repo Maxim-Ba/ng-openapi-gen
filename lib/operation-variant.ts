@@ -1,11 +1,16 @@
 import { upperFirst } from 'lodash';
 import { Content } from './content';
 import { GenType } from './gen-type';
-import { ensureNotReserved, fileName, resolveRef, tsComments } from './gen-utils';
+import {
+  ensureNotReserved,
+  fileName,
+  resolveRef,
+  tsComments,
+} from './utils/gen-utils';
 import { Importable } from './importable';
 import { SchemaObject, isReferenceObject } from './openapi-typings';
 import { Operation } from './operation';
-import { Options } from './options';
+import { Options } from './configs/options';
 
 /**
  * An operation has a variant per distinct possible body content
@@ -34,14 +39,18 @@ export class OperationVariant extends GenType implements Importable {
     public methodName: string,
     public requestBody: Content | null,
     public successResponse: Content | null,
-    public options: Options) {
-
-    super(methodName, n => n, options);
+    public options: Options
+  ) {
+    super(methodName, (n) => n, options);
 
     this.responseMethodName = `${methodName}$Response`;
     if (successResponse) {
       this.resultType = successResponse.type;
-      this.responseType = this.inferResponseType(successResponse, operation, options);
+      this.responseType = this.inferResponseType(
+        successResponse,
+        operation,
+        options
+      );
       this.accept = successResponse.mediaType;
     } else {
       this.resultType = 'void';
@@ -52,10 +61,20 @@ export class OperationVariant extends GenType implements Importable {
     this.isNumber = this.resultType === 'number';
     this.isBoolean = this.resultType === 'boolean';
     this.isOther = !this.isVoid && !this.isNumber && !this.isBoolean;
-    this.responseMethodTsComments = tsComments(this.responseMethodDescription(), 1, operation.deprecated);
-    this.bodyMethodTsComments = tsComments(this.bodyMethodDescription(), 1, operation.deprecated);
+    this.responseMethodTsComments = tsComments(
+      this.responseMethodDescription(),
+      1,
+      operation.deprecated
+    );
+    this.bodyMethodTsComments = tsComments(
+      this.bodyMethodDescription(),
+      1,
+      operation.deprecated
+    );
 
-    this.importPath = 'fn/' + fileName(this.operation.tags[0] || options.defaultTag || 'operations');
+    this.importPath =
+      'fn/' +
+      fileName(this.operation.tags[0] || options.defaultTag || 'operations');
     this.importName = ensureNotReserved(methodName);
     this.importFile = fileName(methodName);
 
@@ -63,7 +82,7 @@ export class OperationVariant extends GenType implements Importable {
     this.paramsImport = {
       importName: this.paramsType,
       importFile: this.importFile,
-      importPath: this.importPath
+      importPath: this.importPath,
     };
 
     // Collect parameter imports
@@ -79,7 +98,11 @@ export class OperationVariant extends GenType implements Importable {
     this.updateImports();
   }
 
-  private inferResponseType(successResponse: Content, operation: Operation, { customizedResponseType = {} }: Pick<Options, 'customizedResponseType'>): string {
+  private inferResponseType(
+    successResponse: Content,
+    operation: Operation,
+    { customizedResponseType = {} }: Pick<Options, 'customizedResponseType'>
+  ): string {
     const customizedResponseTypeByPath = customizedResponseType[operation.path];
     if (customizedResponseTypeByPath) {
       return customizedResponseTypeByPath.toUse;
@@ -107,12 +130,16 @@ export class OperationVariant extends GenType implements Importable {
 
   private responseMethodDescription() {
     return `${this.descriptionPrefix()}This method provides access to the full \`HttpResponse\`, allowing access to response headers.
-To access only the response body, use \`${this.methodName}()\` instead.${this.descriptionSuffix()}`;
+To access only the response body, use \`${
+      this.methodName
+    }()\` instead.${this.descriptionSuffix()}`;
   }
 
   private bodyMethodDescription() {
     return `${this.descriptionPrefix()}This method provides access only to the response body.
-To access the full response (for headers, for example), \`${this.responseMethodName}()\` instead.${this.descriptionSuffix()}`;
+To access the full response (for headers, for example), \`${
+      this.responseMethodName
+    }()\` instead.${this.descriptionSuffix()}`;
   }
 
   private descriptionPrefix() {
@@ -131,7 +158,9 @@ To access the full response (for headers, for example), \`${this.responseMethodN
   }
 
   private descriptionSuffix() {
-    const sends = this.requestBody ? 'sends `' + this.requestBody.mediaType + '` and ' : '';
+    const sends = this.requestBody
+      ? 'sends `' + this.requestBody.mediaType + '` and '
+      : '';
     const handles = this.requestBody
       ? `handles request body of type \`${this.requestBody.mediaType}\``
       : 'doesn\'t expect any request body';
@@ -143,6 +172,11 @@ To access the full response (for headers, for example), \`${this.responseMethodN
   }
 
   protected initPathToRoot(): string {
-    return this.importPath.split(/\//g).map(() => '..').join('/') + '/';
+    return (
+      this.importPath
+        .split(/\//g)
+        .map(() => '..')
+        .join('/') + '/'
+    );
   }
 }

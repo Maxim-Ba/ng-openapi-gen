@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { Globals } from './globals';
+import { Globals } from '../configs/globals';
 
 /**
  * Holds all templates, and know how to apply them

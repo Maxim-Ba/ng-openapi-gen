@@ -1,4 +1,4 @@
-import { tsComments, methodName } from './gen-utils';
+import { tsComments, methodName } from './utils/gen-utils';
 import { SecuritySchemeObject, ApiKeySecurityScheme } from './openapi-typings';
 
 /**
@@ -26,7 +26,11 @@ export class Security {
   in: string;
   type: string;
 
-  constructor(key: string, public spec: SecuritySchemeObject, public scope: string[] = []) {
+  constructor(
+    key: string,
+    public spec: SecuritySchemeObject,
+    public scope: string[] = []
+  ) {
     // Handle different types of security schemes
     if (spec.type === 'apiKey') {
       const apiKeySpec = spec as ApiKeySecurityScheme;
